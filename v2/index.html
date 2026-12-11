@@ -1527,6 +1527,7 @@ function parseBirthNumber(raw) {
       const starts = [body.start, ...(body.extra_starts || [])];
       if (new Set(starts).size !== starts.length) throw new Err(422, "Rovnaký čas je zadaný dvakrát.");
       if (kind === "appointment" && !body.patient_id && !body.new_patient) throw new Err(422, "Vyberte pacienta alebo zapíšte nového.");
+      if (kind === "appointment" && !(body.note || "").trim()) throw new Err(422, "Napíšte plánovaný výkon. Bez poznámky sa termín neuloží.");
       if (kind === "appointment" && body.patient_id && !(db.patients.find((p) => p.id === body.patient_id) || {}).phone)
         throw new Err(422, "Pacient nemá telefón. Doplňte ho, bez neho sa termín neuloží.");
       if (kind === "appointment" && body.new_patient) {
@@ -1574,6 +1575,7 @@ function parseBirthNumber(raw) {
       if (body.label != null) next.label = body.label.trim();
       if ("type_id" in body) next.type_id = body.type_id;
       if (body.note != null) next.note = body.note.trim();
+      if (a.kind === "appointment" && body.note != null && !next.note) throw new Err(422, "Napíšte plánovaný výkon. Bez poznámky sa termín neuloží.");
       // kolízia sa kontroluje len pri zmene času, dĺžky, ošetrujúceho alebo kresla (zmena stavu prejde aj počas voľna)
       const moved = next.start !== a.start || next.minutes !== a.minutes || next.provider_id !== a.provider_id || next.chair_id !== a.chair_id;
       if (moved && next.status !== "cancelled") { ensureLunch(next.start.slice(0, 10)); conflict(next, a.id); }
@@ -3415,6 +3417,7 @@ function openApptDialog(init) {
         else if (w.chair !== "default") body.chair_id = Number(w.chair);
         if (kind === "appointment") {
           Object.assign(body, await pf.resolve());
+          if (!note.value.trim()) inlineError(note, "Napíšte plánovaný výkon. Bez poznámky sa termín neuloží.");
           body.type_id = cat.get();
           body.send_sms = !!smsBox && smsIn.checked;
           if (init.urgent) body.urgent_id = init.urgent.id;
@@ -3440,6 +3443,7 @@ function openApptDialog(init) {
         body.type_id = cat.get();
         body.status = status;
         const p = await pf.resolve();
+        if (!note.value.trim()) inlineError(note, "Napíšte plánovaný výkon. Bez poznámky sa termín neuloží.");
         body.patient_id = p.patient_id || (await api("POST", "/api/patients", p.new_patient)).id;
       } else {
         if (!label.value.trim()) inlineError(label, "Napíšte dôvod, napríklad Obed.");
