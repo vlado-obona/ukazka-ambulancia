@@ -185,6 +185,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .appt.block { border-left-color: var(--ink-2); cursor: pointer;
   background: repeating-linear-gradient(135deg, var(--shade) 0 8px, transparent 8px 16px), var(--paper); }
 .appt.block .appt-body { padding-left: 10px; }
+/* Samostatná poznámka v rozvrhu (bez pacienta): plná plocha namiesto šrafovania. */
+.appt.block.memo { background: var(--warn-bg); }
+.appt.block.memo.mid .appt-name { -webkit-line-clamp: 2; font-size: .9rem; line-height: 1.15; }   /* poznámka nemá kategóriu, text môže na dva riadky */
+.appt.block.memo:not(.short):not(.mid) .appt-name { -webkit-line-clamp: 4; }
 
 /* Potvrdzovací krúžok: prázdny = nepotvrdený, vyplnený = potvrdený. */
 .ring { flex: none; width: var(--tap); min-height: 100%; max-height: var(--tap); align-self: center; padding: 0; border: 0; background: none;
@@ -407,6 +411,8 @@ input[type="color"] { padding: 2px; min-width: 64px; }
 .draft-actions { position: absolute; left: 3px; right: 3px; z-index: 7; display: flex; gap: 6px; }
 .draft-actions .btn.primary { flex: 1; min-width: 0; padding: 0 10px; box-shadow: 0 4px 14px rgba(22, 32, 42, .2); }
 .draft-actions .btn.icon { flex: none; background: var(--surface); box-shadow: 0 4px 14px rgba(22, 32, 42, .15); }
+.draft-actions { flex-wrap: wrap; }
+.draft-actions .memo-btn { flex: 1 0 100%; background: var(--surface); box-shadow: 0 4px 14px rgba(22, 32, 42, .15); }
 .appt.moving { opacity: .35; }
 .appt.ghost { z-index: 8; pointer-events: none; opacity: .92; box-shadow: 0 8px 22px rgba(22, 32, 42, .28); outline: 2px solid var(--accent); }
 .appt.flash { animation: flash 1.6s ease-out 2; }
@@ -418,6 +424,9 @@ input[type="color"] { padding: 2px; min-width: 64px; }
   border-radius: 999px; background: var(--c, var(--nocat)); box-shadow: 0 0 0 2px var(--surface); opacity: 0; transition: opacity .12s; }
 .appt:hover + .appt-grip::before, .appt-grip:hover::before, .appt.resizing + .appt-grip::before { opacity: 1; }
 .appt-grip::before { opacity: 1; width: 44px; height: 8px; margin-left: -22px; top: calc(var(--in) - 4px); }
+/* Počítač: úchyt má každý termín, vidno ho až pri prejdení myšou. */
+.appt-grip.quiet::before { opacity: 0; }
+.appt:hover + .appt-grip.quiet::before, .appt-grip.quiet:hover::before, .appt.resizing + .appt-grip.quiet::before { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .appt-grip::before { transition: none; } }
 .appt.resizing { outline: 2px solid var(--accent); z-index: 4; }
 .appt.resizing + .appt-grip { z-index: 5; }
@@ -548,10 +557,10 @@ html, body { overscroll-behavior: none; }   /* potiahnutie zhora nadol nesmie ob
 /* dlhé podržanie pred presunom: pásik ukazuje, ako dlho ešte držať */
 .appt.holding { box-shadow: 0 0 0 2px var(--accent); }
 .appt.holding::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--accent);
-  transform-origin: left; animation: hold-fill 1.1s linear forwards; }
+  transform-origin: left; animation: hold-fill .6s linear forwards; }
 .hold-hint { position: fixed; z-index: 35; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 9px 16px; overflow: hidden;
   border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; text-align: center; pointer-events: none; box-shadow: 0 6px 18px rgba(22, 32, 42, .3); }
-.hold-hint.bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #5fd3a4; transform-origin: left; animation: hold-fill 1.1s linear forwards; }
+.hold-hint.bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #5fd3a4; transform-origin: left; animation: hold-fill .6s linear forwards; }
 .hold-hint.warn-msg { background: var(--danger); border-radius: 14px; }
 @keyframes hold-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .edge-hint { position: fixed; z-index: 30; width: 44px; display: grid; place-items: center; pointer-events: none; border-radius: 8px;
@@ -977,13 +986,13 @@ button.datepick.empty { color: var(--ink-2); }
           <li><span class="help-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20.5H2z" fill="#dc2626" stroke="#dc2626" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5v5.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="18" r="1.3" fill="#fff"/></svg></span>
             <span><b>Červený trojuholník</b> je zdravotné upozornenie pacienta. Ťuknutím sa zobrazí.</span></li>
           <li><span class="help-ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#16202a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 013 3L8 18.5z"/><path d="M14.5 6l3 3"/></svg></span>
-            <span><b>Ceruzka</b> termín odomkne. Zamknutý termín sa nedá otvoriť, presunúť ani natiahnuť.</span></li>
+            <span><b>Ceruzka</b> (len na tablete a telefóne) termín odomkne. Zamknutý termín sa prstom nedá otvoriť, presunúť ani natiahnuť.</span></li>
           <li><span class="help-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="5" width="22" height="14" rx="3" fill="#efe3cf"/><rect x="1" y="5" width="5" height="14" rx="2" fill="#b45309"/></svg></span>
             <span><b>Farba</b> kartičky je kategória výkonu.</span></li>
           <li><span class="help-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="5" width="22" height="14" rx="3" fill="#f4f5f7" stroke="#c8cdd6"/><path d="M5 19 12 5M11 19 18 5M17 19 22 9" stroke="#9aa3af" stroke-width="2"/></svg></span>
             <span><b>Šrafovaný blok</b> je vyhradený čas: „Obed“ a červený ranný blok „Akútni pacienti“.</span></li>
         </ul>
-        <p>Krúžok, štvorček a trojuholník fungujú aj na zamknutom termíne. Odomknutý termín má prerušovaný rámik a zamkne sa sám: po zmene, po 20 sekundách, po ťuknutí inde alebo po odrolovaní.</p>
+        <p>Krúžok, štvorček a trojuholník fungujú aj na zamknutom termíne. Odomknutý termín má prerušovaný rámik a zamkne sa sám: po zmene, po 20 sekundách, po ťuknutí inde alebo po odrolovaní. Na počítači sa termíny nezamykajú.</p>
       </section>
 
       <section>
@@ -992,21 +1001,20 @@ button.datepick.empty { color: var(--ink-2); }
           <summary>Počítač (myš)</summary>
           <ul>
             <li><b>Nový termín:</b> kliknite na voľné miesto (vznikne blok na 30 minút) alebo ťahaním myšou zvoľte dĺžku. Potom stlačte „Potvrdiť … min“.</li>
-            <li><b>Odomknúť:</b> kliknite na ceruzku na termíne.</li>
-            <li><b>Otvoriť:</b> kliknite na odomknutý termín.</li>
-            <li><b>Presunúť:</b> odomknutý termín potiahnite na nový čas alebo deň.</li>
-            <li><b>Zmeniť dĺžku:</b> ťahajte spodný okraj odomknutého termínu.</li>
+            <li><b>Otvoriť a upraviť:</b> dvakrát kliknite na termín.</li>
+            <li><b>Presunúť:</b> termín potiahnite myšou na nový čas alebo deň.</li>
+            <li><b>Zmeniť dĺžku:</b> ťahajte myšou spodný okraj termínu.</li>
             <li><b>Iný deň alebo týždeň:</b> šípky, „Dnes“ alebo kalendárik hore.</li>
-            <li><b>Kláves Esc:</b> zamkne termín, zruší rozpracovaný blok alebo presun.</li>
+            <li><b>Kláves Esc:</b> zruší rozpracovaný blok alebo presun.</li>
           </ul>
         </details>
         <details data-dev="tablet">
           <summary>Tablet (dotyk)</summary>
           <ul>
             <li><b>Nový termín:</b> ťuknite na voľné miesto (vznikne blok na 30 minút). Inú dĺžku zvolíte podržaním prsta a ťahaním alebo úchytom na spodku bloku. Potom stlačte „Potvrdiť … min“.</li>
-            <li><b>Odomknúť:</b> ťuknite na ceruzku. Keď sú stĺpce úzke a ceruzku nevidno (tablet na výšku, týždeň so 7 dňami), termín odomkne prvé ťuknutie.</li>
+            <li><b>Odomknúť:</b> podržte na termíne prst 1 sekundu, alebo ťuknite na ceruzku. Keď sú stĺpce úzke a ceruzku nevidno (tablet na výšku, týždeň so 7 dňami), termín odomkne prvé ťuknutie.</li>
             <li><b>Otvoriť:</b> ťuknite na odomknutý termín.</li>
-            <li><b>Presunúť:</b> odomknutý termín potiahnite. Dá sa aj bez ceruzky: podržte na termíne prst 1,5 sekundy na mieste a potom ťahajte.</li>
+            <li><b>Presunúť:</b> odomknutý termín potiahnite. Po podržaní prsta 1 sekundu môžete ťahať hneď.</li>
             <li><b>Zmeniť dĺžku:</b> ťahajte zelený úchyt na spodku odomknutého termínu.</li>
             <li><b>Iný deň alebo týždeň:</b> šípky, „Dnes“, kalendárik alebo potiahnutie prstom do strany.</li>
           </ul>
@@ -1017,7 +1025,7 @@ button.datepick.empty { color: var(--ink-2); }
             <li><b>Nový termín:</b> ťuknite na voľné miesto alebo na tlačidlo „Nový termín“. Dĺžku zmeníte úchytom na spodku bloku. Potom stlačte „Potvrdiť … min“.</li>
             <li><b>Odomknúť:</b> v pohľade Deň ťuknite na ceruzku. V pohľade Týždeň termín odomkne prvé ťuknutie, druhé ho otvorí.</li>
             <li><b>Otvoriť:</b> ťuknite na odomknutý termín.</li>
-            <li><b>Presunúť:</b> odomknutý termín potiahnite, alebo podržte na termíne prst 1,5 sekundy na mieste a potom ťahajte.</li>
+            <li><b>Presunúť:</b> odomknutý termín potiahnite, alebo podržte na termíne prst 1 sekundu na mieste a potom ťahajte.</li>
             <li><b>Zmeniť dĺžku:</b> ťahajte zelený úchyt na spodku odomknutého termínu.</li>
             <li><b>Iný deň alebo týždeň:</b> šípky, potiahnutie prstom do strany, v pohľade Deň aj pás dní hore.</li>
           </ul>
@@ -1030,8 +1038,9 @@ button.datepick.empty { color: var(--ink-2); }
           <li><b>Presun na iný deň:</b> v týždni potiahnite termín do iného stĺpca. Pri okraji obrazovky kalendár prelistuje na ďalší týždeň.</li>
           <li><b>Presun bez ťahania:</b> v otvorenom termíne zvoľte „Presunúť“ a ťuknite na nový čas v kalendári.</li>
           <li><b>Najbližší voľný</b> (na menších obrazovkách „Voľný“): skočí na najbližší voľný čas v ordinačných hodinách, mimo obeda a ranného bloku, a pripraví blok. Ďalšie stlačenie hľadá neskorší.</li>
-          <li><b>Akútny pacient:</b> „+ Urgentný“ ho zaradí do zoznamu. Tlačidlo „Na zavolanie“ (skrátene „Volať“) zoznam otvorí; odtiaľ pacienta vyberiete a ťuknete na voľný čas. Môže ísť aj priamo do ranného bloku pre akútnych.</li>
-          <li><b>Ranný blok a obed:</b> kto chce ten čas použiť na bežný termín, blok najprv odomkne a skráti alebo zruší.</li>
+          <li><b>Poznámka do rozvrhu:</b> kliknite alebo ťuknite na voľné miesto a zvoľte „Poznámka“. Hodí sa na pripomienky (poslať doklad, zavolať) alebo na vyznačenie dovolenky sestry. Pacient sa nezadáva.</li>
+          <li><b>Akútny pacient:</b> „+ Urgentný“ ho zaradí do zoznamu. Pacienta z kartotéky nájdete v poli „Hľadať v kartotéke“. Tlačidlo „Na zavolanie“ (skrátene „Volať“) zoznam otvorí; odtiaľ pacienta vyberiete a ťuknete na voľný čas. Môže ísť aj priamo do ranného bloku pre akútnych.</li>
+          <li><b>Ranný blok a obed:</b> kto chce ten čas použiť na bežný termín, blok najprv skráti alebo zruší. Keď sa akútny pacient z ranného bloku zruší alebo presunie, blok sa v uvoľnenom čase sám obnoví (ak ho nikto ručne nemenil).</li>
           <li><b>Lekár a pohľad:</b> menu vľavo hore prepína lekára, „Všetci“ ukáže deň celej ambulancie. V týždni ťuknutie na hlavičku dňa otvorí ten deň.</li>
         </ul>
       </section>
@@ -1212,7 +1221,7 @@ function parseBirthNumber(raw) {
   const emit = (ev) => setTimeout(() => { for (const es of streams) if (es.onmessage) es.onmessage({ data: JSON.stringify(ev) }); }, 0);
   const changed = (...starts) => emit({ type: "appointments", dates: [...new Set(starts.map((s) => s.slice(0, 10)))] });
 
-  const WRITE_ALL = ["owner", "admin", "nurse"];
+  const WRITE_ALL = ["owner", "admin", "doctor", "nurse"];
   const canWrite = (pid) => WRITE_ALL.includes(db.me.role) || db.me.provider_id === pid;
   const admin = () => { if (!["owner", "admin"].includes(db.me.role)) throw new Err(403, "Na toto nemáte oprávnenie."); };
   const stamp = () => nowIso().replace("T", " ");
@@ -1328,12 +1337,34 @@ function parseBirthNumber(raw) {
       const bs = ms(b.start), be = bs + b.minutes * 60000;
       if (bs >= e || be <= s) continue;
       const before = (s - bs) / 60000, after = (be - e) / 60000;
-      b.touched = true;
+      b.touched = b.touched === true ? true : "carve";   // "carve" = blok zmenšil zapísaný pacient, true = upravil ho človek
       if (before >= 5) {
         b.minutes = before;
         if (after >= 5) db.appts.push(Object.assign({}, b, { id: ++db.seq, start: fromMs(e), minutes: after }));
       } else if (after >= 5) { b.start = fromMs(e); b.minutes = after; }
       else b.status = "cancelled";
+    }
+  }
+  // Pacient zrušený alebo presunutý z ranného bloku pre akútnych: blok sa v uvoľnenom čase obnoví.
+  // Neplatí, keď blok niekto upravil alebo zrušil ručne.
+  function restoreAcute(pid, day) {
+    const p = db.providers.find((x) => x.id === pid);
+    const mine = db.appts.filter((a) => a.auto === "acute" && a.provider_id === pid && inDay(a, day));
+    if (!p || !p.acute_start || !mine.some((a) => a.touched === "carve") || mine.some((a) => a.touched === true)) return;
+    if (db.appts.some((a) => a.all_day && a.status !== "cancelled" && a.provider_id === pid && inDay(a, day))) return;
+    const ws = ms(`${day}T${p.acute_start}`), we = ws + (p.acute_minutes || 30) * 60000;
+    const busy = db.appts.filter((a) => a.auto !== "acute" && a.status !== "cancelled" && a.provider_id === pid && ms(a.start) < we && ms(a.start) + a.minutes * 60000 > ws)
+      .map((a) => [ms(a.start), ms(a.start) + a.minutes * 60000]).sort((x, y) => x[0] - y[0]);
+    db.appts = db.appts.filter((a) => !mine.includes(a));
+    const free = [];
+    let t = ws;
+    for (const [s, e] of busy) { if (s > t) free.push([t, s]); t = Math.max(t, e); }
+    if (t < we) free.push([t, we]);
+    const whole = free.length === 1 && free[0][0] === ws && free[0][1] === we;   // celý blok je znova prázdny
+    for (const [s, e] of free) {
+      if (e - s < 5 * 60000) continue;
+      db.appts.push({ id: ++db.seq, kind: "block", provider_id: pid, chair_id: null, patient_id: null, label: AUTO.acute, type_id: null, status: "confirmed", note: "",
+        source: "auto", auto: "acute", start: fromMs(s), minutes: (e - s) / 60000, touched: whole ? false : "carve" });
     }
   }
 
@@ -1536,7 +1567,7 @@ function parseBirthNumber(raw) {
       }
       const drafts = starts.map((start) => ({ kind, provider_id: prov.id, chair_id: chair, patient_id: null, label: (body.label || "").trim(),
         type_id: kind === "appointment" ? body.type_id || null : null, status: kind === "appointment" ? "unconfirmed" : "confirmed",
-        note: (body.note || "").trim(), source: "staff", start, minutes: body.minutes, created_at: nowIso(), urgent: !!body.urgent_id }));
+        note: (body.note || "").trim(), source: kind === "block" && body.source === "note" ? "note" : "staff", start, minutes: body.minutes, created_at: nowIso(), urgent: !!body.urgent_id }));
       drafts.forEach((d, i) => {
         ensureLunch(d.start.slice(0, 10));
         try { conflict(d); } catch (e) { const parts = d.start.slice(0, 10).split("-"); throw new Err(409, `${parts[2]}.${parts[1]}. ${d.start.slice(11)}: ${e.message}`); }
@@ -1586,6 +1617,7 @@ function parseBirthNumber(raw) {
       }
       Object.assign(a, next);
       if (moved) carve(a);
+      if (a.kind === "appointment" && (moved || (a.status === "cancelled" && before.status !== "cancelled"))) restoreAcute(before.provider_id, before.start.slice(0, 10));
       log(a.id, onlyStatus || keys.join() === "status" ? "status" : "update", { before, after: { provider_id: a.provider_id, chair_id: a.chair_id, start: a.start, minutes: a.minutes, status: a.status } });
       changed(before.start, a.start);
       return view(a);
@@ -1842,7 +1874,7 @@ const STATUS = { unconfirmed: "Nepotvrdený", confirmed: "Potvrdený", done: "O�
 // Farby kategórií: pripravená paleta, aby text na bloku bol vždy čitateľný.
 const PALETTE = [["#2e7d4f", "zelená"], ["#0e8a7e", "tyrkysová"], ["#1f6f8b", "petrolejová"], ["#2f5bd3", "modrá"], ["#6b3fa0", "fialová"],
   ["#b8327a", "purpurová"], ["#c0392b", "červená"], ["#b26a00", "oranžová"], ["#7a5c2e", "hnedá"], ["#5b6b7a", "sivá"]];
-const WRITE_ALL = ["owner", "admin", "nurse"];
+const WRITE_ALL = ["owner", "admin", "doctor", "nurse"];   // lekári aj sestry objednávajú do všetkých kalendárov
 
 const patientName = (p) => [p.surname, p.name].filter(Boolean).join(" ") + (p.title ? `, ${p.title}` : "");
 const apptName = (a) => (a.patient ? patientName(a.patient) : a.label || (a.kind === "block" ? "Blokovanie" : "Bez mena"));
@@ -2062,7 +2094,7 @@ function renderHelp() {   // rozbalí návod pre zariadenie, na ktorom je strán
 
 const STEP = 15;            // ťahanie a presun po 15 minútach
 const DEFAULT_LEN = 30;     // ťuknutie vytvorí blok s touto dĺžkou
-const HOLD_MOVE_MS = 1500;  // prstom sa termín presúva až po dlhom podržaní, aby sa nepohol pri posúvaní obrazovky
+const HOLD_MOVE_MS = 1000;  // prstom sa termín odomkne až po podržaní 1 s, aby sa nepohol pri posúvaní obrazovky
 const HOLD_SHOW_MS = 400;   // odvtedy beží viditeľný odpočet a obrazovka sa pod prstom neposúva
 let uidSeq = 0;
 
@@ -2116,8 +2148,9 @@ async function loadDay() {
 
 function clearDraft() { S.draft = null; S.edit = null; updateDraft(); }
 
-// Zámok termínov: existujúci termín sa dá presúvať a naťahovať až po odomknutí ceruzkou
-// (na dotyku aj podržaním 1,5 s). Po dokončenej zmene sa znova zamkne.
+// Zámok termínov platí pre dotyk: termín sa dá otvoriť, presúvať a naťahovať až po odomknutí ceruzkou
+// alebo podržaním 1 s. Po dokončenej zmene sa znova zamkne. Na počítači sa termín otvára dvojklikom
+// a myšou sa presúva a naťahuje hneď, bez odomykania.
 function setEdit(id) {
   S.edit = id || null;
   renderCalendar();
@@ -2358,49 +2391,53 @@ function apptNode(a, c, dayStart, dayEnd, ppm) {
   if (allDay) bits.push("celý deň");
   if (t) bits.push(t.name);
   if (a.status === "done") bits.push("ošetrený");
-  const node = h("div", { class: `appt ${a.status}${isBlock ? " block" : ""}${allDay ? " allday" : ""}${a.auto === "acute" ? " acute" : ""}${elapsed ? " elapsed" : ""}` +
+  const node = h("div", { class: `appt ${a.status}${isBlock ? " block" : ""}${allDay ? " allday" : ""}${a.auto === "acute" ? " acute" : ""}${a.source === "note" ? " memo" : ""}${elapsed ? " elapsed" : ""}` +
       `${short ? " short" : ""}${tiny ? " tiny" : ""}${mid ? " mid" : ""}${editing ? " editing" : ""}${a.patient && a.patient.alert ? " has-warn" : ""}`,
     style: `top:${top}px;height:${height}px`, color: isBlock || !t ? null : t.color,
     title: `${allDay ? "celý deň" : `${hm(s)}–${hm(e)}`} · ${apptName(a)}${a.note ? "\n" + a.note : ""}` });
   node.dataset.id = a.id;
   if (!isBlock && a.status !== "no_show") node.append(ringButton(a));
   else if (!isBlock) node.append(h("span", { style: "width:10px" }));
-  const body = h("button", { type: "button", class: "appt-body",
-    onclick: (ev) => {
+  const tap = (ev) => {
       if (Date.now() - S.suppressClick <= 450) return;
       if (S.place) {
         if (S.place.urgent && a.auto === "acute") return placeAt(c, ev.detail ? colMin(ev.clientY, S.colEls.get(c.key).el) : s, true);
         return toast("Tento čas je obsadený. Ťuknite na voľné miesto.", true);
       }
       if (allDay) return openVacationInfo(a);
-      if (writable && S.edit !== a.id) {   // zamknutý: náhodné ťuknutie nič neotvorí ani nezmení
+      if (writable && S.edit !== a.id && ev.detail) {   // zamknutý: náhodné ťuknutie nič neotvorí ani nezmení (Enter na klávesnici otvára hneď)
+        if (S.ptr === "mouse") return;   // počítač: termín otvára až dvojklik (initCalendarGestures)
         if (S.colEls.get(c.key).el.clientWidth <= 160) return setEdit(a.id);   // úzky stĺpec nemá ceruzku: prvé ťuknutie odomkne, druhé otvorí
         node.classList.remove("nudge"); void node.offsetWidth; node.classList.add("nudge");
-        return holdHint("Termín je zamknutý. Ťuknite na ceruzku, potom ho otvoríte, presuniete alebo zmeníte dĺžku.", { ms: 3000 });
+        return;
       }
       openApptDialog({ appt: a });
-    },
-    "aria-label": `${allDay ? "" : hm(s) + "–" + hm(e) + " "}${apptName(a)}${a.status === "no_show" ? ", neprišiel" : ""}${allDay || !writable || editing ? ", otvoriť" : ", zamknutý"}` },
+  };
+  const body = h("button", { type: "button", class: "appt-body", onclick: tap,
+    "aria-label": `${allDay ? "" : hm(s) + "–" + hm(e) + " "}${apptName(a)}${a.status === "no_show" ? ", neprišiel" : ""}${allDay || !writable || editing || !S.geo.coarse ? ", otvoriť" : ", zamknutý"}` },
     h("span", { class: "appt-name" }, apptName(a), a.status === "no_show" ? h("span", { class: "tag", text: "neprišiel" }) : null),
     h("span", { class: "appt-meta", text: (short || mid ? [...bits, a.note] : bits).filter(Boolean).join(" · ") }));
   node.append(body);
-  const note = !short && !mid && a.note ? h("div", { class: "appt-note", text: a.note, onclick: () => body.click() }) : null;
+  const note = !short && !mid && a.note ? h("div", { class: "appt-note", text: a.note, onclick: tap }) : null;
   if (a.patient && a.patient.alert) {   // trvalé zdravotné upozornenie pacienta
     node.append(h("button", { type: "button", class: "warn", title: "Zdravotné upozornenie", "aria-label": `Zdravotné upozornenie: ${apptName(a)}`,
       onclick: (ev) => { ev.stopPropagation(); openAlert(a.patient); } }));
   }
   if (!writable) { if (note) node.append(note); return node; }
-  node.append(h("button", { type: "button", class: "pen", "aria-pressed": String(editing),
+  if (S.geo.coarse) node.append(h("button", { type: "button", class: "pen", "aria-pressed": String(editing),   // ceruzka je len na dotyku
     title: editing ? "Hotovo: zamknúť termín" : "Odomknúť: otvorenie, presun a zmena dĺžky",
     "aria-label": `${apptName(a)}: ${editing ? "zamknúť termín" : "odomknúť na otvorenie, presun a zmenu dĺžky"}`,
     onclick: (ev) => { ev.stopPropagation(); if (!S.place) setEdit(editing ? null : a.id); } }));
   for (const el of [body, note]) if (el) el.addEventListener("pointerdown", (ev) => onApptDown(ev, a, node, c));
   if (note) node.append(note);
-  if (!editing) return node;
-  // Odomknutý termín má na spodnom okraji úchyt: ťahaním sa predĺži alebo skráti (krok 15 minút).
-  const inside = S.geo.coarse ? Math.round(Math.min(18, height * 0.4)) : Math.round(Math.min(7, height / 3)), outside = S.geo.coarse ? 22 : 7;
-  const grip = h("div", { class: "appt-grip", "aria-hidden": "true", style: `top:${top + height - inside}px;height:${inside + outside}px;--in:${inside}px` });
+  if (!editing && S.geo.coarse) return node;
+  // Úchyt na spodnom okraji: ťahaním sa termín predĺži alebo skráti (krok 15 minút).
+  // Na dotyku ho má len odomknutý termín, na počítači každý (myšou sa ťahá hneď).
+  const quiet = !editing;
+  const inside = S.geo.coarse ? Math.round(Math.min(18, height * 0.4)) : Math.round(Math.min(7, height / 3)), outside = S.geo.coarse ? 22 : quiet ? 3 : 7;
+  const grip = h("div", { class: "appt-grip" + (quiet ? " quiet" : ""), "aria-hidden": "true", style: `top:${top + height - inside}px;height:${inside + outside}px;--in:${inside}px` });
   grip.dataset.in = inside;
+  grip.dataset.id = a.id;
   grip.addEventListener("pointerdown", (ev) => onGripDown(ev, a, node, grip, c));
   node._grip = grip;
   return [node, grip];
@@ -2520,8 +2557,9 @@ function updateDraft() {
     handle.addEventListener("pointerdown", onHandleDown);
     const ok = h("button", { type: "button", class: "btn primary", onclick: confirmDraft });
     const x = h("button", { type: "button", class: "btn icon", text: "×", "aria-label": "Zrušiť rozpracovaný termín", onclick: clearDraft });
+    const memo = h("button", { type: "button", class: "btn memo-btn", text: "Poznámka", title: "Poznámka do rozvrhu bez pacienta", onclick: confirmNote });
     const box = h("div", { class: "draft" }, label, handle);
-    const bar = h("div", { class: "draft-actions" }, ok, x);
+    const bar = h("div", { class: "draft-actions" }, ok, x, memo);
     ce.el.append(box, bar);
     ce.el.classList.add("drafting");
     E = S.draftEls = { box, bar, label, handle, ok };
@@ -2535,7 +2573,7 @@ function updateDraft() {
   E.bar.hidden = d.live;
   E.ok.textContent = `Potvrdiť ${d.minutes} min`;
   let barTop = top + hgt + 26;
-  if (barTop + 50 > height) barTop = Math.max(0, top - 52);
+  if (barTop + 100 > height) barTop = Math.max(0, top - 102);   // dva riadky tlačidiel: Potvrdiť a Poznámka
   E.bar.style.top = barTop + "px";
   const cw = ce.el.clientWidth;   // v úzkom stĺpci (týždeň na telefóne) sa tlačidlá roztiahnu cez susedné dni
   if (cw < 190) {
@@ -2551,6 +2589,14 @@ function confirmDraft() {
   S.dialogHold = { provider_id: d.providerId, start: `${d.date}T${hm24(d.start)}`, minutes: d.minutes };   // zámok drží aj počas vypĺňania okna
   S.draft = null; updateDraft();
   openApptDialog({ provider_id: d.providerId, date: d.date, time: hm24(d.start), minutes: d.minutes });
+}
+
+function confirmNote() {   // z rozpracovaného bloku bude poznámka bez pacienta
+  const d = S.draft;
+  if (!d) return;
+  S.dialogHold = { provider_id: d.providerId, start: `${d.date}T${hm24(d.start)}`, minutes: d.minutes };
+  S.draft = null; updateDraft();
+  openNoteDialog({ provider_id: d.providerId, date: d.date, time: hm24(d.start), minutes: d.minutes });
 }
 
 // Umiestnenie ťuknutím: presun termínu z jeho okna („Presunúť") alebo zaradenie akútneho pacienta.
@@ -2633,11 +2679,10 @@ function onHandleDown(e) {
 
 function onApptDown(e, a, node, c) {
   if (e.button > 0 || S.drag || S.place || e.target.closest(".ring, .warn, .pen")) return;
-  const mouse = e.pointerType === "mouse", unlocked = S.edit === a.id;
-  if (mouse && !unlocked) return;   // zamknutý termín sa myšou neťahá, klik ho len otvorí
+  const mouse = e.pointerType === "mouse", unlocked = mouse || S.edit === a.id;   // myšou sa termín ťahá hneď, prstom až po odomknutí
   const g = { kind: "appt-wait", id: e.pointerId, a, node, c, x: e.clientX, y: e.clientY, mouse, unlocked };
   if (unlocked) { if (!mouse) S.touchLock = true; }   // odomknutý sa ťahá hneď
-  else {   // prst na zamknutom: podržať 1,5 s; pásik na bloku a nápoveda hore ukazujú, ako dlho ešte
+  else {   // prst na zamknutom: podržať 1 s; pásik na bloku a nápoveda hore ukazujú, ako dlho ešte
     g.hint = setTimeout(() => {
       if (S.drag !== g) return;
       g.held = true; S.touchLock = true;   // drobný pohyb prsta už obrazovku neposunie
@@ -2791,7 +2836,7 @@ function onPointerMove(e) {
     else if (dist > (g.held ? 16 : 10)) {
       const early = g.held;   // prst sa pohol skôr, než sa termín zdvihol
       dropWait(g);
-      if (early) holdHint("Na presun držte prst na mieste 1,5 sekundy, až potom ťahajte.", { warn: true, ms: 3200 });
+      if (early) holdHint("Na presun držte prst na mieste 1 sekundu, až potom ťahajte.", { warn: true, ms: 3200 });
       return;
     } else return;
   }
@@ -2819,8 +2864,9 @@ function onPointerMove(e) {
 
 // Zmena dĺžky existujúceho termínu ťahaním za spodný okraj (krok 15 minút).
 // Myš ťahá hneď; prst musí úchyt chvíľu podržať, inak sa obrazovka normálne posúva.
-function onGripDown(e, a, node, grip, c) {   // úchyt má len odomknutý termín, ťahá sa hneď myšou aj prstom
+function onGripDown(e, a, node, grip, c) {   // myšou sa ťahá hneď, prstom len na odomknutom termíne
   if (e.button > 0 || S.drag || S.place || !S.geo) return;
+  if (e.pointerType !== "mouse" && S.edit !== a.id) return;
   e.preventDefault(); e.stopPropagation();
   try { grip.setPointerCapture(e.pointerId); } catch (err) { /* nevadí */ }
   const s = toMin(a.start.slice(11));
@@ -2922,6 +2968,14 @@ async function gotoFreeSlot() {
 }
 
 function initCalendarGestures() {
+  window.addEventListener("pointerdown", (e) => { S.ptr = e.pointerType; }, true);   // myš alebo prst: podľa toho sa termín otvára
+  $("cal").addEventListener("dblclick", (e) => {   // počítač: úprava termínu sa otvára len dvojklikom
+    if (S.ptr !== "mouse" || S.place || S.drag || e.target.closest(".ring, .warn, .pen")) return;
+    const el = e.target.closest(".appt, .appt-grip");
+    const a = el && el.dataset.id ? S.appts.find((x) => String(x.id) === el.dataset.id) : null;
+    if (!a || a.all_day || !canWrite(a.provider_id)) return;
+    openApptDialog({ appt: a });
+  });
   window.addEventListener("pointermove", onPointerMove);
   window.addEventListener("pointerup", onPointerUp);
   window.addEventListener("pointercancel", onPointerUp);
@@ -3316,6 +3370,7 @@ function openApptDialog(init) {
   holdHint(null);
   if (S.edit) { S.edit = null; if (S.view === "calendar") renderCalendar(); }
   if (a && !canWrite(a.provider_id)) return openApptReadOnly(a);
+  if (a && a.source === "note") return openNoteDialog(init);
   const provs = writableProviders();
   if (!provs.length) return toast("Do kalendára nemôžete zapisovať.", true);
 
@@ -3460,6 +3515,61 @@ function openApptDialog(init) {
   }, { narrow: true });
 }
 
+// Samostatná poznámka v rozvrhu: pripomienka bez pacienta („poslať doklad", „zavolať", dovolenka sestry).
+// Ukladá sa ako blokovanie času so zdrojom „note" a zapisuje sa priamo, bez okna na termín pacienta.
+function openNoteDialog(init) {
+  const a = init.appt || null, provs = writableProviders();
+  holdHint(null);
+  if (S.edit) { S.edit = null; if (S.view === "calendar") renderCalendar(); }
+  if (!provs.length) return toast("Do kalendára nemôžete zapisovať.", true);
+  const date = a ? a.start.slice(0, 10) : init.date || S.date;
+  let providerId = a ? a.provider_id : init.provider_id;
+  if (!provs.some((p) => p.id === providerId)) providerId = (provs.find((p) => p.id === S.prov) || provs[0]).id;
+
+  openDialog("Poznámka", (ctx) => {
+    const when = whenControl({ date, time: a ? a.start.slice(11) : init.time || defaultTime(date), minutes: a ? a.minutes : init.minutes || DEFAULT_LEN,
+      provider: providerId, chair: "none", open: !a && !init.time }, provs, false);
+    const text = h("textarea", { maxlength: 200, rows: 2, value: a ? a.label : "", placeholder: "napr. poslať doklad, zavolať, dovolenka sestry" });
+    add(ctx.form, when.el, field("Text poznámky", text));
+
+    const footer = ctx.footer = h("div", { style: "display:grid;gap:12px" });
+    function drawFooter(confirmDelete) {
+      if (confirmDelete) {
+        fill(footer, h("div", { class: "notice" }, h("p", { text: "Naozaj odstrániť poznámku?" }),
+          h("div", { class: "row", style: "margin-top:10px" },
+            h("button", { type: "button", class: "btn danger", text: "Áno, odstrániť poznámku", onclick: removeNote }),
+            h("button", { type: "button", class: "btn", text: "Nie, ponechať", onclick: () => drawFooter(false) }))));
+        return;
+      }
+      fill(footer, h("div", { class: "row between" },
+        h("div", { class: "row" }, a ? h("button", { type: "button", class: "btn danger", text: "Odstrániť", onclick: () => drawFooter(true) }) : null),
+        h("button", { type: "submit", class: "btn primary", text: a ? "Uložiť zmeny" : "Uložiť poznámku" })));
+    }
+    drawFooter(false);
+
+    async function removeNote() {
+      try {
+        await api("PATCH", `/api/appointments/${a.id}`, { status: "cancelled" });
+        ctx.close(); toast("Poznámka odstránená"); loadDay();
+      } catch (e) { drawFooter(false); ctx.fail(e.message); }
+    }
+
+    ctx.onSubmit = async () => {
+      const w = when.get(), label = text.value.replace(/\s+/g, " ").trim();
+      if (!label) inlineError(text, "Napíšte text poznámky.");
+      const body = { provider_id: w.provider_id, start: `${w.date}T${w.time}`, minutes: w.minutes, label };
+      if (a) await api("PATCH", `/api/appointments/${a.id}`, body);
+      else await api("POST", "/api/appointments", Object.assign(body, { kind: "block", source: "note", use_default_chair: false }));
+      ctx.close();
+      toast(a ? "Zmeny uložené" : "Poznámka uložená");
+      if (S.view === "calendar" && !visibleDates().includes(w.date)) { S.date = w.date; S.scrollFor = null; }
+      if (S.view !== "calendar") showView("calendar"); else loadDay();
+    };
+
+    setTimeout(() => text.focus(), 50);
+  }, { narrow: true });
+}
+
 function openApptReadOnly(a) {
   const p = provider(a.provider_id), t = a.type_id ? apptType(a.type_id) : null;
   openDialog(a.kind === "block" ? "Blokovanie" : "Termín", (ctx) => {
@@ -3592,6 +3702,50 @@ function openAccount() {   // prihlásený používateľ a odhlásenie (v naviga
   }, { narrow: true });
 }
 
+// Hľadanie v kartotéke pri urgentnom pacientovi: rovnaká ponuka ako pri objednávaní termínu.
+// Výber vyplní meno, priezvisko a telefón; kto v kartotéke nie je, zapíše sa do polí ručne.
+function patientLookup(onPick) {
+  let seq = 0, timer, rows = [], active = 0;
+  const id = "pl" + (++uidSeq);
+  const input = h("input", { type: "text", role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": id + "-list",
+    "aria-labelledby": id + "-l", autocomplete: "off", placeholder: "Začnite písať priezvisko" });
+  const list = h("ul", { class: "opt-list", role: "listbox", id: id + "-list", hidden: true, "aria-labelledby": id + "-l" });
+  function hideList() { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); }
+  function drawList() {
+    if (input.value.trim().length < 2) return hideList();
+    active = Math.max(0, Math.min(active, rows.length - 1));
+    fill(list, ...(rows.length ? rows.map((p, i) => h("li", { role: "option", id: `${id}-o${i}`, class: "opt" + (i === active ? " active" : ""),
+      "aria-selected": String(i === active), onpointerdown: (e) => e.preventDefault(), onclick: () => choose(p) },
+      h("span", { text: patientName(p) }), h("span", { class: "muted", text: [p.birth_year, p.phone || "bez telefónu"].filter(Boolean).join(" · ") })))
+      : [h("li", { class: "opt", "aria-disabled": "true", text: "V kartotéke sa nenašiel. Údaje vyplňte nižšie." })]));
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    if (rows.length) input.setAttribute("aria-activedescendant", `${id}-o${active}`); else input.removeAttribute("aria-activedescendant");
+  }
+  function run() {
+    const q = input.value.trim(), my = ++seq;
+    if (q.length < 2) { rows = []; hideList(); return; }
+    api("GET", `/api/patients?q=${encodeURIComponent(q)}&limit=8`).then((r) => {
+      if (my !== seq) return;
+      rows = r; active = 0;
+      if (document.activeElement === input) drawList();
+    }).catch(() => {});
+  }
+  function choose(p) { hideList(); input.value = ""; rows = []; onPick(p); }
+  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 150); });
+  input.addEventListener("focus", drawList);
+  input.addEventListener("blur", hideList);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { active = Math.min(rows.length - 1, active + 1); drawList(); }
+    else if (e.key === "ArrowUp") { active = Math.max(0, active - 1); drawList(); }
+    else if (e.key === "Enter") { if (list.hidden) return; if (rows[active]) choose(rows[active]); }
+    else if (e.key === "Escape") { if (list.hidden) return; hideList(); }
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  });
+  return { el: h("div", { class: "field" }, h("span", { class: "field-label", id: id + "-l", text: "Hľadať v kartotéke" }), input, list), input };
+}
+
 function openUrgentNew() {
   const B = S.boot;
   openDialog("Urgentný pacient", (ctx) => {
@@ -3602,10 +3756,15 @@ function openUrgentNew() {
       note: h("textarea", { maxlength: 500, rows: 2, placeholder: "napr. bolesť vpravo hore od včera" }),
     };
     const prov = selectEl(B.providers.map((p) => ({ value: p.id, label: p.name })), S.prov || B.user.provider_id || B.providers[0].id);
+    const lookup = patientLookup((p) => {   // pacient z kartotéky: údaje sa predvyplnia a dajú sa ešte opraviť
+      f.name.value = p.name || ""; f.surname.value = p.surname || ""; f.phone.value = p.phone || "";
+      (p.phone ? f.note : f.phone).focus();
+    });
     const quick = h("div", { class: "chips" }, ["bolesť", "opuch", "úraz", "vypadnutá plomba", "krvácanie"].map((w) =>
       h("button", { type: "button", class: "chip", text: w, onclick: () => { f.note.value = f.note.value.trim() ? `${f.note.value.trim()}, ${w}` : w.charAt(0).toUpperCase() + w.slice(1); } })));
     add(ctx.form,
       h("p", { class: "lead", text: "Akútny stav bez pevného termínu. Pacient sa zaradí do zoznamu na zavolanie u zvoleného ošetrujúceho." }),
+      lookup.el,
       h("div", { class: "grid2" }, field("Meno", f.name), field("Priezvisko", f.surname)),
       h("div", { class: "grid2" }, h("label", { class: "field" }, h("span", {}, "Telefón ", h("span", { class: "req", text: "(povinný)" })), f.phone), field("Ošetrujúci", prov)),
       field("Ťažkosti", f.note), quick);
@@ -3618,7 +3777,7 @@ function openUrgentNew() {
       toast("Pacient je v zozname na zavolanie");
       loadUrgent();
     };
-    setTimeout(() => f.name.focus(), 50);
+    setTimeout(() => lookup.input.focus(), 50);
   }, { narrow: true });
 }
 
