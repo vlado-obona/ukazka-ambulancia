@@ -347,6 +347,7 @@ input[type="color"] { padding: 2px; min-width: 64px; }
   .dlg form { padding: 14px; min-height: 100%; align-content: start; }
   .dlg-foot { bottom: -14px; margin: auto -14px -14px; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); }
   .dlg-foot .btn.primary { flex: 1; }
+  @media (max-width: 420px) { .dlg-foot .acts { gap: 6px; } .dlg-foot .acts .btn { padding: 0 10px; } }   /* tri tlačidlá termínu v jednom rade aj na telefóne */
   .extra { grid-template-columns: 1fr 1fr; }
   .extra .btn { grid-column: 1 / -1; }
 
@@ -884,7 +885,7 @@ button.datepick.empty { color: var(--ink-2); }
       </label>
       <p class="demo-note">Ukážka s vymyslenými údajmi. Prihlasuje sa len číselným kódom, ktorý určí používateľa aj jeho ambulanciu. Ukážkové kódy: <b>1111</b> Sestra 1 (Lekár 1), <b>2222</b> Sestra 2 (Lekár 2), <b>3333</b> Sestra 3 (Lekár 3), <b>4444</b> Hygienička, <b>9999</b> Administrátor (nastavenia a všetky kódy). Zmeny sa po zatvorení stránky stratia.</p>
     </section>
-  <p class="firma"><strong>ArtSmile s. r. o.</strong><br>Levočská 2, 080 01 Prešov, Slovenská republika<br>IČO 36494119 · DIČ 2021913982<br>Verzia 0.1.10 · posledná aktualizácia 17. 12. 2026</p>
+  <p class="firma"><strong>ArtSmile s. r. o.</strong><br>Levočská 2, 080 01 Prešov, Slovenská republika<br>IČO 36494119 · DIČ 2021913982<br>Verzia 0.1.11 · posledná aktualizácia 18. 12. 2026</p>
   </div>
 </main>
 
@@ -1037,6 +1038,7 @@ button.datepick.empty { color: var(--ink-2); }
         <ul>
           <li><b>Presun na iný deň:</b> v týždni potiahnite termín do iného stĺpca. Pri okraji obrazovky kalendár prelistuje na ďalší týždeň.</li>
           <li><b>Presun bez ťahania:</b> v otvorenom termíne zvoľte „Presunúť“ a ťuknite na nový čas v kalendári.</li>
+          <li><b>Kópia termínu:</b> v otvorenom termíne zvoľte „Kopírovať“ a ťuknite na voľný čas v ľubovoľnom dni. Otvorí sa nový termín s tým istým pacientom, poznámkou a kategóriou; pôvodný termín ostane.</li>
           <li><b>Najbližší voľný</b> (na menších obrazovkách „Voľný“): skočí na najbližší voľný čas v ordinačných hodinách, mimo obeda a ranného bloku, a pripraví blok. Ďalšie stlačenie hľadá neskorší.</li>
           <li><b>Poznámka do rozvrhu:</b> kliknite alebo ťuknite na voľné miesto a zvoľte „Poznámka“. Hodí sa na pripomienky (poslať doklad, zavolať) alebo na vyznačenie dovolenky sestry. Pacient sa nezadáva.</li>
           <li><b>Akútny pacient:</b> „+ Urgentný“ ho zaradí do zoznamu. Pri písaní mena alebo priezviska sa ponúknu pacienti z kartotéky. Tlačidlo „Na zavolanie“ (skrátene „Volať“) zoznam otvorí; odtiaľ pacienta vyberiete a ťuknete na voľný čas. Môže ísť aj priamo do ranného bloku pre akútnych.</li>
@@ -2604,7 +2606,7 @@ function confirmNote() {   // z rozpracovaného bloku bude poznámka bez pacient
   openNoteDialog({ provider_id: d.providerId, date: d.date, time: hm24(d.start), minutes: d.minutes });
 }
 
-// Umiestnenie ťuknutím: presun termínu z jeho okna („Presunúť") alebo zaradenie akútneho pacienta.
+// Umiestnenie ťuknutím: presun termínu z jeho okna („Presunúť"), jeho kópia („Kopírovať") alebo zaradenie akútneho pacienta.
 // Počas neho sa dá voľne listovať dňami a týždňami.
 function startPlace(p) {
   S.place = p; S.edit = null;
@@ -2617,8 +2619,9 @@ function renderPlaceBar() {
   const bar = $("place-bar"), p = S.place;
   bar.hidden = !p;
   if (!p) return;
-  const who = p.appt ? `${apptName(p.appt)} (${p.appt.minutes} min)` : `${p.urgent.surname} ${p.urgent.name}`.trim();
-  fill(bar, h("span", { text: `${p.appt ? "Presun" : "Akútny pacient"}: ${who}. Ťuknite na voľný čas v kalendári.` }),
+  const src = p.appt || p.copy;
+  const who = src ? `${apptName(src)} (${src.minutes} min)` : `${p.urgent.surname} ${p.urgent.name}`.trim();
+  fill(bar, h("span", { text: `${p.appt ? "Presun" : p.copy ? "Kópia termínu" : "Akútny pacient"}: ${who}. Ťuknite na voľný čas v kalendári.` }),
     h("button", { type: "button", class: "btn small", text: "Zrušiť", onclick: stopPlace }));
 }
 async function placeAt(c, m0, intoAcute) {   // intoAcute: akútny pacient ide do ranného bloku pre akútnych
@@ -2636,6 +2639,12 @@ async function placeAt(c, m0, intoAcute) {   // intoAcute: akútny pacient ide d
   }
   const fr = freeRange(c, st, intoAcute);
   if (!fr) return toast("Tento čas je obsadený. Ťuknite na voľné miesto.", true);
+  if (p.copy) {   // kópia: vyplnené okno nového termínu; pôvodný termín ostáva a režim sa skončí až uložením
+    const s = p.copy;
+    openApptDialog({ provider_id: c.provider.id, date: c.date, time: hm24(st), minutes: Math.min(s.minutes, fr[1] - st),
+      patient: s.patient, note: s.note, type_id: s.type_id, copyOf: s });
+    return;
+  }
   const u = p.urgent;
   let patient = null;   // ak už je v kartotéke (rovnaký telefón a priezvisko), nezakladá sa znova
   try {
@@ -3390,7 +3399,7 @@ function openApptDialog(init) {
       provider: providerId, chair: a ? (a.chair_id === null ? "none" : a.chair_id) : "default", open: !a && !init.time }, provs, a ? "edit" : "new");
     const pf = patientField(a ? a.patient : init.patient || null, a ? null : init.newPatient || null);
     const note = h("textarea", { maxlength: 1000, rows: 2, value: a ? a.note : init.note || "", placeholder: "napr. dorobiť RTG, prísť nalačno" });
-    const cat = categoryPicker(a ? a.type_id : null);
+    const cat = categoryPicker(a ? a.type_id : init.type_id || null);
     const label = h("input", { type: "text", maxlength: 120, value: a ? a.label : "", placeholder: "napr. Obed, Porada" });
     const reasons = chipGroup(["Obed", "Porada", "Technická prestávka"].map((r) => ({ value: r, label: r })), null, (v) => { label.value = v; });
     const smsIn = h("input", { type: "checkbox", checked: true });   // okamžitá potvrdzujúca SMS
@@ -3424,7 +3433,7 @@ function openApptDialog(init) {
     const blockNote = blockOnly.querySelector("textarea");
     blockNote.value = a && a.kind === "block" ? a.note : "";
     const save = h("button", { type: "submit", class: "btn primary" });
-    const kindLink = a ? null : h("button", { type: "button", class: "link-btn", onclick: () => { kind = kind === "block" ? "appointment" : "block"; sync(); } });
+    const kindLink = a || init.copyOf ? null : h("button", { type: "button", class: "link-btn", onclick: () => { kind = kind === "block" ? "appointment" : "block"; sync(); } });
     function sync() {
       apptOnly.hidden = kind !== "appointment";
       blockOnly.hidden = kind !== "block";
@@ -3434,6 +3443,8 @@ function openApptDialog(init) {
     }
     add(ctx.form,
       init.urgent ? h("p", { class: "notice", text: "Akútny pacient zo zoznamu na zavolanie. Po uložení termínu z neho zmizne." }) : null,
+      init.copyOf ? h("p", { class: "notice", text: `Kópia termínu z ${fmtShort(init.copyOf.start.slice(0, 10))} ${hm(toMin(init.copyOf.start.slice(11)))}. Pôvodný termín ostáva bez zmeny.` +
+        (init.minutes < init.copyOf.minutes ? ` Voľné miesto je kratšie: kópia má ${init.minutes} min namiesto ${init.copyOf.minutes}.` : "") }) : null,
       a && a.auto === "acute" ? h("p", { class: "muted", text: "Ranný blok vyhradený pre akútnych pacientov. Ak sem chcete objednať pacienta, blok odstráňte alebo skráťte; platí to len pre tento deň." }) : null,
       a && a.auto === "lunch" ? h("p", { class: "muted", text: "Pravidelná obedná prestávka. Zmena platí len pre tento deň; pravidlo sa mení v Nastaveniach pri ošetrujúcom." }) : null,
       when.el, apptOnly, blockOnly, a && a.kind === "appointment" ? statusBox : null, a && a.patient ? nextBox : null, a ? smsSection(a) : null);
@@ -3452,9 +3463,10 @@ function openApptDialog(init) {
       }
       fill(footer,
         h("div", { class: "row between" },
-          h("div", { class: "row" },
+          h("div", { class: "row acts" },
             a ? h("button", { type: "button", class: "btn danger", text: a.kind === "block" ? "Odstrániť" : "Zrušiť termín", onclick: () => drawFooter(true) }) : kindLink,
             a ? h("button", { type: "button", class: "btn", text: "Presunúť", title: "Zavrie okno, nový čas určíte ťuknutím v kalendári", onclick: () => startPlace({ appt: a }) }) : null,
+            a && a.kind === "appointment" ? h("button", { type: "button", class: "btn", text: "Kopírovať", title: "Zavrie okno, čas kópie určíte ťuknutím v kalendári", onclick: () => startPlace({ copy: a }) }) : null,
             a && isAdmin() ? h("button", { type: "button", class: "btn", text: "História", onclick: () => showHistory(a.id, histBox) }) : null),
           save),
         histBox);
@@ -3487,6 +3499,7 @@ function openApptDialog(init) {
         }
         const made = await api("POST", "/api/appointments", body);
         if (init.urgent) { S.place = null; loadUrgent(); }
+        if (init.copyOf) stopPlace();
         ctx.close();
         toast(kind === "block" ? "Blokovanie uložené" : "Termín uložený" + smsToast(made[0]));
         if (!visibleDates().includes(w.date)) S.date = w.date;
